@@ -1,6 +1,6 @@
 # 开发
 
-使用 JDK 21 和 Android SDK Platform 37.1 构建项目。Android compile SDK 为 37.1，最低 SDK 为 33，目标 SDK 为 37。
+使用 JDK 21 和 Android SDK Platform 37.2 构建项目。Android compile SDK 为 37.2，最低 SDK 为 33，目标 SDK 为 37。
 
 ## 构建运行与测试
 
@@ -41,7 +41,7 @@ Material3 迁移回归测试通过 Robolectric 运行，无需设备：`./gradle
 
 ## 地图运行时
 
-MapLibre Compose 使用 0.20.0。Android 应用通过 `maplibre-compose-runtime-opengl-android` 打包匹配的 OpenGL 运行时。仅有共享 API 依赖只会提供 JNI 桥接，缺少运行时会在启动时针对 `libmaplibre-native-c.so` 抛出 `UnsatisfiedLinkError`。按 [MapLibre 配置指南](https://maplibre.org/maplibre-compose/getting-started/) 保持 API 和运行时版本一致。相机命令使用 `CameraUpdate` 和 `CameraFit`，位置标记使用 `LocationIndicatorLayer`。离线 UI 观察 `OfflineStorage.state`，区分初始化加载、就绪和失败。`OfflineHost` 在注入的串行后台调度器上管理离线操作；页面释放时关闭它，并按生命周期收集状态和副作用。离线存储仅提供原生 API；共享 UI 当前针对 Android 构建。
+MapLibre Compose 使用[版本目录](gradle/libs.versions.toml)中 `maplibre-compose` 指定的版本。Android 应用通过 `maplibre-compose-runtime-opengl-android` 打包匹配的 OpenGL 运行时。仅有共享 API 依赖只会提供 JNI 桥接，缺少运行时会在启动时针对 `libmaplibre-native-c.so` 抛出 `UnsatisfiedLinkError`。按 [MapLibre 配置指南](https://maplibre.org/maplibre-compose/getting-started/) 保持 API 和运行时版本一致。相机命令使用 `CameraUpdate` 和 `CameraFit`，位置标记使用 `LocationIndicatorLayer`。离线 UI 观察 `OfflineStorage.state`，区分初始化加载、就绪和失败。`OfflineHost` 在注入的串行后台调度器上管理离线操作；页面释放时关闭它，并按生命周期收集状态和副作用。离线存储仅提供原生 API；共享 UI 当前针对 Android 构建。
 
 ## Gradle 兼容性诊断
 

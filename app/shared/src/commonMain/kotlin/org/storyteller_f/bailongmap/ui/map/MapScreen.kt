@@ -2,7 +2,18 @@ package org.storyteller_f.bailongmap.ui.map
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.inset
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import org.maplibre.compose.expressions.dsl.image
+import org.maplibre.compose.style.TransitionOptions
+import org.maplibre.spatialk.units.Bearing
+import org.maplibre.spatialk.units.extensions.degrees
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import org.maplibre.compose.camera.CameraAnimation
 import org.storyteller_f.bailongmap.ui.navigation.*
@@ -177,6 +188,7 @@ fun MapScreen(
         }
     }
     val styleUrl = offlineTestStyleUrl ?: MAP_STYLES[uiState.styleIndex].second
+    val routeMarker = trackedProgress?.takeIf { immersive && uiState.showUserLocation }
     val mapState = rememberMapState(
         baseStyle = BaseStyle.Uri(styleUrl),
         initialCameraPosition = CameraPosition(
@@ -250,6 +262,17 @@ fun MapScreen(
             )
         }
 
+        routeMarker?.let { tracked ->
+            LocationIndicatorLayer(
+                id = "route-location",
+                location = Position(tracked.position.longitude, tracked.position.latitude),
+                bearing = Bearing.North + tracked.bearing.degrees,
+                topImage = image(rememberRouteMarkerPainter()),
+                bearingImage = null,
+                shadowImage = null,
+                locationTransition = TransitionOptions(duration = Duration.ZERO),
+            )
+        }
         locationState?.let { state ->
             if (uiState.showUserLocation && !immersive) {
                 LocationIndicatorLayer(
@@ -312,7 +335,9 @@ fun MapScreen(
     Box(modifier = Modifier.fillMaxSize()) {
         MaplibreMap(
             state = mapState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().semantics {
+                if (routeMarker != null) contentDescription = "路线当前位置"
+            },
             interactions = MapInteractions {
                 camera {
                     pan { onStart { if (immersive) followingRoute = false } }
@@ -347,19 +372,6 @@ fun MapScreen(
                 }
             },
         )
-
-        if (immersive && uiState.showUserLocation) trackedProgress?.let { tracked ->
-            mapState.screenLocationFromPosition(Position(tracked.position.longitude, tracked.position.latitude))?.let { offset ->
-                Surface(
-                    modifier = Modifier.offset(offset.x - 18.dp, offset.y - 18.dp).size(36.dp)
-                        .graphicsLayer { rotationZ = (tracked.bearing - mapState.cameraPosition.bearing).toFloat() },
-                    shape = androidx.compose.foundation.shape.CircleShape,
-                    color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
-                    border = androidx.compose.foundation.BorderStroke(3.dp, MaterialTheme.colorScheme.surface),
-                    shadowElevation = 4.dp,
-                ) { Icon(painterResource(Res.drawable.ic_navigation), "路线当前位置", Modifier.padding(5.dp)) }
-            }
-        }
 
         if (uiState.navigationDestination == null && manualOrigin == null) {
             Column(Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -627,4 +639,24 @@ private fun TravelMode.routeColor(): Color = when (this) {
     TravelMode.BICYCLE -> Color(0xFF00897B)
     TravelMode.TRANSIT -> Color(0xFF1565C0)
     TravelMode.CAR -> Color(0xFF5E35B1)
+}
+
+@Composable
+private fun rememberRouteMarkerPainter(): Painter {
+    val arrow = painterResource(Res.drawable.ic_navigation)
+    val colors = MaterialTheme.colorScheme
+    val diameter = with(androidx.compose.ui.platform.LocalDensity.current) { 36.dp.toPx() }
+    return remember(arrow, colors, diameter) {
+        object : Painter() {
+            override val intrinsicSize = Size(diameter, diameter)
+
+            override fun DrawScope.onDraw() {
+                drawCircle(colors.surface)
+                drawCircle(colors.primary, radius = size.minDimension / 2 - 3.dp.toPx())
+                inset(5.dp.toPx()) {
+                    with(arrow) { draw(size, colorFilter = ColorFilter.tint(colors.onPrimary)) }
+                }
+            }
+        }
+    }
 }
